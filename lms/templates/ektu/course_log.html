@@ -2,13 +2,15 @@
 <%!
 from django.urls import reverse
 from django.utils.translation import gettext as _
+
+from lms.djangoapps.ektu_audit import payments as ektu_payments
 %>
 <%inherit file="../main.html" />
 
 ## Журнал изменений курсов: только для staff (см. ektu_audit/views.py).
-## Одна страница с вкладками: tab = feed | change | uploads | people.
+## Одна страница с вкладками: tab = feed | change | uploads | people | payments | payment.
 
-<%block name="pagetitle">${_("Course log")}</%block>
+<%block name="pagetitle">${_("Payments log") if tab in ('payments', 'payment') else _("Course log")}</%block>
 <%block name="bodyclass">ektu-page ektu-page-course-log</%block>
 
 <%def name="course_select(name='course')">
@@ -65,8 +67,12 @@ from django.utils.translation import gettext as _
     <header class="ektu-page-hero">
       <div class="ektu-wrap">
         <span class="ektu-eyebrow">${_("Staff only")}</span>
-        <h1><%block name="pageheader">${_("Course log")}</%block></h1>
-        <p>${_("Who changed what in the courses, and which files were uploaded. Times are in Kazakhstan time (UTC+5).")}</p>
+        <h1><%block name="pageheader">${_("Payments log") if tab in ('payments', 'payment') else _("Course log")}</%block></h1>
+        % if tab in ('payments', 'payment'):
+          <p>${_("Every attempt to pay for a course: who paid, for which course, how much, and what the bank answered. Times are in Kazakhstan time (UTC+5).")}</p>
+        % else:
+          <p>${_("Who changed what in the courses, and which files were uploaded. Times are in Kazakhstan time (UTC+5).")}</p>
+        % endif
       </div>
     </header>
 
@@ -77,6 +83,9 @@ from django.utils.translation import gettext as _
           <a href="${reverse('ektu_audit:feed')}" class="${'is-active' if tab in ('feed', 'change') else ''}">${_("Changes")}</a>
           <a href="${reverse('ektu_audit:uploads')}" class="${'is-active' if tab == 'uploads' else ''}">${_("Uploaded files")}</a>
           <a href="${reverse('ektu_audit:people')}" class="${'is-active' if tab == 'people' else ''}">${_("Authors")}</a>
+          % if ektu_payments.available():
+            <a href="${reverse('ektu_audit:payments')}" class="${'is-active' if tab in ('payments', 'payment') else ''}">${_("Payments")}</a>
+          % endif
         </nav>
 
       % if tab == 'feed':
@@ -283,6 +292,140 @@ from django.utils.translation import gettext as _
           </table>
           </div>
         % endif
+
+      % elif tab == 'payments':
+        <div class="ektu-log__totals">
+          % for item in totals:
+            <a class="ektu-log__total ${'is-active' if item['active'] else ''}" href="${item['url']}">
+              <span class="ektu-log__pill ektu-log__pill--${item['state']}">${item['label']}</span>
+              <strong>${item['count']}</strong>
+              % if item['money']:
+                <span class="ektu-log__muted">${item['money']}</span>
+              % endif
+            </a>
+          % endfor
+        </div>
+        % if refunds['count']:
+          <p class="ektu-log__muted">${_("Refunded to cards: {count} payments, {money} in total.").format(count=refunds['count'], money=refunds['money'])}</p>
+        % endif
+
+        <form class="ektu-log__filters" method="get">
+          <label class="ektu-log__filter">
+            <span>${_("Search")}</span>
+            <input type="search" name="q" value="${params.get('q', '')}" placeholder="${_('Name, e-mail, login or invoice number')}">
+          </label>
+          ${course_select()}
+          <label class="ektu-log__filter">
+            <span>${_("Status")}</span>
+            <select name="state">
+              <option value="">${_("All statuses")}</option>
+              % for value, label in states:
+                <option value="${value}" ${'selected' if params.get('state') == value else ''}>${label}</option>
+              % endfor
+            </select>
+          </label>
+          ${date_filters()}
+          <label class="ektu-log__check">
+            <input type="checkbox" name="unfinished" value="1" ${'checked' if params.get('unfinished') == '1' else ''}>
+            ${_("Show checkouts that were not finished")}
+          </label>
+          <button type="submit" class="ektu-btn">${_("Show")}</button>
+        </form>
+
+        <p class="ektu-log__muted">
+          ${_("Found: {count}").format(count=total)}.
+          ${_("A checkout is not finished when the learner opened the payment page and the bank never heard of it again.")}
+        </p>
+        % if not rows:
+          <p>${_("Nothing found for these filters.")}</p>
+        % else:
+          <div class="ektu-log__table-wrap">
+          <table class="ektu-log__table">
+            <thead><tr>
+              <th>${_("When")}</th><th>${_("Learner")}</th><th>${_("Course")}</th><th>${_("Amount")}</th><th>${_("Status")}</th><th>${_("Card")}</th><th></th>
+            </tr></thead>
+            <tbody>
+            % for row in rows:
+              <tr>
+                <td class="ektu-log__nowrap">
+                  ${row['when']}
+                  <span class="ektu-log__muted">№ ${row['payment'].invoice_id}</span>
+                </td>
+                <td>
+                  <strong>${row['who']['name']}</strong>
+                  <span class="ektu-log__muted">${row['who']['username']}</span>
+                  <span class="ektu-log__muted">${row['who']['email']}</span>
+                </td>
+                <td>${row['course']}<span class="ektu-log__muted">${row['payment'].course_mode}</span></td>
+                <td class="ektu-log__nowrap">
+                  ${row['payment'].display_amount}
+                  % if row['payment'].refunded_amount:
+                    <span class="ektu-log__muted">${_("refunded {amount}").format(amount=row['payment'].display_refunded)}</span>
+                  % endif
+                </td>
+                <td>
+                  <span class="ektu-log__pill ektu-log__pill--${row['state']}">${row['state_label']}</span>
+                  % if row['paid']:
+                    <span class="ektu-log__muted">${_("paid {when}").format(when=row['paid'])}</span>
+                  % endif
+                  % if row['state'] == 'failed' and row['payment'].failure_reason:
+                    <span class="ektu-log__muted">${row['payment'].failure_reason}</span>
+                  % endif
+                </td>
+                <td class="ektu-log__nowrap">${row['payment'].card_mask or '—'}</td>
+                <td><a href="${reverse('ektu_audit:payment', args=[row['payment'].pk])}">${_("Details")}</a></td>
+              </tr>
+            % endfor
+            </tbody>
+          </table>
+          </div>
+          ${pager()}
+        % endif
+
+      % elif tab == 'payment':
+        <p><a href="${reverse('ektu_audit:payments')}">← ${_("Back to payments")}</a></p>
+        <dl class="ektu-log__meta">
+          <dt>${_("Invoice number")}</dt><dd>${payment.invoice_id}</dd>
+          <dt>${_("Status")}</dt><dd><span class="ektu-log__pill ektu-log__pill--${state}">${state_label}</span></dd>
+          <dt>${_("Amount")}</dt><dd>${payment.display_amount}
+            % if payment.refunded_amount:
+              <span class="ektu-log__muted">${_("refunded {amount}").format(amount=payment.display_refunded)}</span>
+            % endif
+          </dd>
+          <dt>${_("Learner")}</dt><dd><strong>${who['name']}</strong> <span class="ektu-log__muted">${who['username']} · ${who['email']}</span></dd>
+          <dt>${_("Course")}</dt><dd>${course_name} <span class="ektu-log__muted">${str(payment.course_id)} · ${payment.course_mode}</span></dd>
+          <dt>${_("Access to the course")}</dt><dd>${_("Granted") if payment.enrolled else _("Not granted")}</dd>
+          <dt>${_("Bank transaction")}</dt><dd>${payment.transaction_id or '—'}</dd>
+          <dt>${_("Reference (RRN)")}</dt><dd>${payment.reference or '—'}</dd>
+          <dt>${_("Card")}</dt><dd>${payment.card_mask or '—'}</dd>
+          % if payment.failure_reason:
+            <dt>${_("Reason")}</dt><dd>${payment.failure_reason}</dd>
+          % endif
+          <dt>${_("Checkout opened")}</dt><dd>${created}</dd>
+          <dt>${_("Paid")}</dt><dd>${paid or '—'}</dd>
+          <dt>${_("Last updated")}</dt><dd>${modified}</dd>
+        </dl>
+        % if admin_url:
+          <p><a class="ektu-btn ektu-btn--ghost" href="${admin_url}">${_("Open in the admin")}</a></p>
+        % endif
+
+        <h2 class="ektu-log__subtitle">${_("History")}</h2>
+        <ol class="ektu-log__timeline">
+          % for event in events:
+            <li><span class="ektu-log__muted">${event['when'] or '—'}</span>${event['what']}</li>
+          % endfor
+        </ol>
+
+        <h2 class="ektu-log__subtitle">${_("The bank's answer")}</h2>
+        % if bank:
+          <dl class="ektu-log__meta">
+            % for label, value in bank:
+              <dt>${label}</dt><dd>${value}</dd>
+            % endfor
+          </dl>
+        % else:
+          <p class="ektu-log__muted">${_("The bank has not answered about this payment.")}</p>
+        % endif
       % endif
 
       </div>
@@ -337,5 +480,24 @@ from django.utils.translation import gettext as _
 .ektu-log__diff .is-add { background: rgba(var(--ektu-primary-rgb), 0.14); }
 .ektu-log__diff .is-del { background: rgba(180, 35, 24, 0.12); }
 .ektu-log__diff .is-hunk { color: var(--ektu-muted); }
+.ektu-log__totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ektu-log__total {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1.5px solid var(--ektu-border);
+  border-radius: 14px; background: #fff; color: var(--ektu-ink); text-decoration: none;
+}
+.ektu-log__total strong { font-family: var(--ektu-font-display); font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ektu-log__total:hover, .ektu-log__total.is-active { border-color: var(--ektu-primary); }
+.ektu-log__pill { display: inline-block; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ektu-log__pill--paid { background: rgba(var(--ektu-primary-rgb), 0.14); color: var(--ektu-primary); }
+.ektu-log__pill--refunded { background: #fdf0e1; color: #9a4a06; }
+.ektu-log__pill--awaiting { background: #fff6d6; color: #7a5a00; }
+.ektu-log__pill--failed { background: #fdecea; color: #b42318; }
+.ektu-log__pill--cancelled, .ektu-log__pill--unfinished { background: var(--ektu-surface); color: var(--ektu-muted); border: 1px solid var(--ektu-border); }
+.ektu-log__table td .ektu-log__pill { margin-bottom: 4px; }
+.ektu-log__filter input[type="search"] { min-width: 260px; }
+.ektu-log__subtitle { font-size: 19px; margin: 30px 0 12px; }
+.ektu-log__timeline { margin: 0; padding-left: 20px; }
+.ektu-log__timeline li { margin: 0 0 10px; }
+.ektu-log__timeline .ektu-log__muted { display: block; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .ektu-log__values { grid-template-columns: 1fr; } }
 </style>

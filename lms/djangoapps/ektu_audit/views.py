@@ -9,13 +9,16 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
+from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import pgettext
+from opaque_keys import InvalidKeyError
+from opaque_keys.edx.keys import CourseKey
 
 from common.djangoapps.edxmako.shortcuts import render_to_response
 from openedx.core.djangoapps.content.course_overviews.models import CourseOverview
 
-from . import history, uploads as uploads_reader
+from . import history, payments as payments_reader, uploads as uploads_reader
 
 # Times are shown in Kazakhstan time (UTC+5 since 2024), where the staff are.
 LOCAL_TIME = timezone(timedelta(hours=5), "UTC+5")
@@ -292,6 +295,117 @@ def people(request):
         "rows": rows,
         "params": request.GET,
     }, request=request)
+
+
+@staff_only
+def payments(request):
+    Payment, _statuses = payments_reader.models()
+    found = Payment.objects.exclude(invoice_id=None).select_related("user", "user__profile")
+    course = request.GET.get("course") or ""
+    if course:
+        try:
+            found = found.filter(course_id=CourseKey.from_string(course))
+        except InvalidKeyError:
+            pass
+    date_from = parse_day(request.GET.get("from"))
+    date_to = parse_day(request.GET.get("to"), end=True)
+    if date_from:
+        found = found.filter(created__gte=date_from)
+    if date_to:
+        found = found.filter(created__lt=date_to)
+    text = (request.GET.get("q") or "").strip()
+    if text:
+        found = found.filter(payments_reader.search_filter(text)).distinct()
+
+    # The totals cover every state for these filters; the list below them may leave some out.
+    totals, refunds = payments_reader.summary(found)
+    state = request.GET.get("state") or ""
+    if state in payments_reader.STATES:
+        listed = found.filter(payments_reader.state_filter(state))
+    elif request.GET.get("unfinished") == "1":
+        listed = found
+    else:
+        listed = found.exclude(payments_reader.state_filter(payments_reader.UNFINISHED))
+    listed = listed.order_by("-created")
+    total = listed.count()
+    page = page_number(request)
+    shown = list(listed[(page - 1) * PAGE_SIZE: page * PAGE_SIZE])
+
+    names = course_names({str(payment.course_id) for payment in shown})
+    rows = [{
+        "payment": payment,
+        "when": local(payment.created),
+        "paid": local(payment.paid_at),
+        "who": payer(payment.user),
+        "course": names.get(str(payment.course_id), str(payment.course_id)),
+        "state": payments_reader.state_of(payment),
+        "state_label": payments_reader.state_label(payments_reader.state_of(payment)),
+    } for payment in shown]
+
+    keys = {str(key) for key in Payment.objects.values_list("course_id", flat=True).distinct()}
+    all_names = course_names(keys)
+    return render_to_response("ektu/course_log.html", {
+        "tab": "payments",
+        "rows": rows,
+        "total": total,
+        "page": page,
+        "links": page_links(request, page, page * PAGE_SIZE < total),
+        "courses": sorted(((key, all_names.get(key, key)) for key in keys), key=lambda choice: choice[1].lower()),
+        "states": [(name, payments_reader.state_label(name)) for name in payments_reader.STATES],
+        "totals": [{
+            "state": name,
+            "label": payments_reader.state_label(name),
+            "count": totals[name]["count"],
+            "money": payments_reader.money(totals[name]["money"]) if totals[name]["money"] else "",
+            "url": state_link(request, name),
+            "active": state == name,
+        } for name in payments_reader.STATES],
+        "refunds": {"count": refunds["count"], "money": payments_reader.money(refunds["money"])},
+        "params": request.GET,
+    }, request=request)
+
+
+@staff_only
+def payment(request, payment_id):
+    Payment, _statuses = payments_reader.models()
+    found = Payment.objects.select_related("user", "user__profile").filter(pk=payment_id).first()
+    if found is None:
+        raise Http404
+    state = payments_reader.state_of(found)
+    admin_url = ""
+    if request.user.is_superuser:
+        try:
+            admin_url = reverse("admin:halyk_payments_payment_change", args=[found.pk])
+        except NoReverseMatch:
+            pass
+    names = course_names({str(found.course_id)})
+    return render_to_response("ektu/course_log.html", {
+        "tab": "payment",
+        "payment": found,
+        "who": payer(found.user),
+        "course_name": names.get(str(found.course_id), str(found.course_id)),
+        "state": state,
+        "state_label": payments_reader.state_label(state),
+        "created": local(found.created),
+        "paid": local(found.paid_at),
+        "modified": local(found.modified),
+        "events": payments_reader.timeline(found, local),
+        "bank": payments_reader.bank_answer(found.callback_payload),
+        "admin_url": admin_url,
+    }, request=request)
+
+
+def state_link(request, state):
+    """This page with the same filters, narrowed to one state."""
+    params = request.GET.copy()
+    params["state"] = state
+    params.pop("page", None)
+    return "?" + params.urlencode()
+
+
+def payer(user):
+    name = getattr(getattr(user, "profile", None), "name", "") or ""
+    return {"name": name or user.username, "username": user.username, "email": user.email}
 
 
 def size_label(size):

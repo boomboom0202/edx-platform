@@ -10,4 +10,6 @@ urlpatterns = [
     re_path(r"^change/(?P<version_id>[0-9a-f]{24})/$", views.change, name="change"),
     path("uploads/", views.uploads, name="uploads"),
     path("people/", views.people, name="people"),
+    path("payments/", views.payments, name="payments"),
+    path("payments/<int:payment_id>/", views.payment, name="payment"),
 ]
