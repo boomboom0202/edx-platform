@@ -8,9 +8,9 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
 <%inherit file="../main.html" />
 
 ## Журнал изменений курсов: только для staff (см. ektu_audit/views.py).
-## Одна страница с вкладками: tab = feed | change | uploads | people | payments | payment.
+## Одна страница с вкладками: tab = feed | change | uploads | people | payments | payment | grading.
 
-<%block name="pagetitle">${_("Payments log") if tab in ('payments', 'payment') else _("Course log")}</%block>
+<%block name="pagetitle">${_("Payments log") if tab in ('payments', 'payment') else (_("Assignments awaiting grading") if tab == 'grading' else _("Course log"))}</%block>
 <%block name="bodyclass">ektu-page ektu-page-course-log</%block>
 
 <%def name="course_select(name='course')">
@@ -67,9 +67,11 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
     <header class="ektu-page-hero">
       <div class="ektu-wrap">
         <span class="ektu-eyebrow">${_("Staff only")}</span>
-        <h1><%block name="pageheader">${_("Payments log") if tab in ('payments', 'payment') else _("Course log")}</%block></h1>
+        <h1><%block name="pageheader">${_("Payments log") if tab in ('payments', 'payment') else (_("Assignments awaiting grading") if tab == 'grading' else _("Course log"))}</%block></h1>
         % if tab in ('payments', 'payment'):
           <p>${_("Every attempt to pay for a course: who paid, for which course, how much, and what the bank answered. Times are in Kazakhstan time (UTC+5).")}</p>
+        % elif tab == 'grading':
+          <p>${_("Work that learners sent in Staff Graded Assignment blocks and nobody has graded yet. Times are in Kazakhstan time (UTC+5).")}</p>
         % else:
           <p>${_("Who changed what in the courses, and which files were uploaded. Times are in Kazakhstan time (UTC+5).")}</p>
         % endif
@@ -86,6 +88,7 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
           % if ektu_payments.available():
             <a href="${reverse('ektu_audit:payments')}" class="${'is-active' if tab in ('payments', 'payment') else ''}">${_("Payments")}</a>
           % endif
+          <a href="${reverse('ektu_audit:grading')}" class="${'is-active' if tab == 'grading' else ''}">${_("Awaiting grading")}</a>
         </nav>
 
       % if tab == 'feed':
@@ -426,6 +429,120 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
         % else:
           <p class="ektu-log__muted">${_("The bank has not answered about this payment.")}</p>
         % endif
+
+      % elif tab == 'grading':
+        <div class="ektu-log__totals">
+          % for item in totals:
+            <a class="ektu-log__total ${'is-active' if item['active'] else ''}" href="${item['url']}">
+              <span class="ektu-log__pill ektu-log__pill--${item['state']}">${item['label']}</span>
+              <strong>${item['count']}</strong>
+            </a>
+          % endfor
+        </div>
+
+        <form class="ektu-log__filters" method="get">
+          <label class="ektu-log__filter">
+            <span>${_("Search")}</span>
+            <input type="search" name="q" value="${params.get('q', '')}" placeholder="${_('Name, e-mail, login, assignment or file')}">
+          </label>
+          ${course_select()}
+          <label class="ektu-log__filter">
+            <span>${_("Status")}</span>
+            <select name="state">
+              <option value="">${_("All statuses")}</option>
+              % for value, label in states:
+                <option value="${value}" ${'selected' if params.get('state') == value else ''}>${label}</option>
+              % endfor
+            </select>
+          </label>
+          <label class="ektu-log__filter">
+            <span>${_("Waiting")}</span>
+            <select name="older">
+              <option value="">${_("Any time")}</option>
+              % for value, label in waiting_choices:
+                <option value="${value}" ${'selected' if params.get('older') == value else ''}>${label}</option>
+              % endfor
+            </select>
+          </label>
+          ${date_filters()}
+          <button type="submit" class="ektu-btn">${_("Show")}</button>
+        </form>
+
+        <p class="ektu-log__muted">
+          ${_("Found: {count}").format(count=total)}.
+          ${_("A file that a learner uploaded but has not sent for grading yet is not shown. Grades are given in the assignment itself: open it and use its grading screen.")}
+          % if gone:
+            ${_("Not shown: {count} in assignments deleted from their courses.").format(count=gone)}
+          % endif
+        </p>
+
+        % if not rows:
+          <p>${_("Nothing found for these filters.")}</p>
+        % else:
+          <h2 class="ektu-log__subtitle">${_("By course")}</h2>
+          <div class="ektu-log__table-wrap">
+          <table class="ektu-log__table">
+            <thead><tr>
+              <th>${_("Course")}</th><th>${_("Submissions")}</th><th>${_("Waiting since")}</th><th>${_("Course team")}</th>
+            </tr></thead>
+            <tbody>
+            % for row in course_rows:
+              <tr>
+                <td><a href="${row['url']}">${row['course']}</a></td>
+                <td>${row['count']}</td>
+                <td class="ektu-log__nowrap">${row['oldest']}<span class="ektu-log__muted">${row['waited']}</span></td>
+                <td>
+                  % if row['team']:
+                    ${', '.join(row['team'])}
+                  % else:
+                    <span class="ektu-log__muted">${_("No course team")}</span>
+                  % endif
+                </td>
+              </tr>
+            % endfor
+            </tbody>
+          </table>
+          </div>
+
+          <h2 class="ektu-log__subtitle">${_("Submissions")}</h2>
+          <div class="ektu-log__table-wrap">
+          <table class="ektu-log__table">
+            <thead><tr>
+              <th>${_("Submitted")}</th><th>${_("Learner")}</th><th>${_("Course")}</th><th>${_("Assignment")}</th><th>${_("File")}</th><th>${_("Status")}</th><th></th>
+            </tr></thead>
+            <tbody>
+            % for row in rows:
+              <tr>
+                <td class="ektu-log__nowrap">
+                  ${row['when']}
+                  <span class="ektu-log__muted ${'ektu-log__late' if row['late'] else ''}">${row['waited']}</span>
+                </td>
+                <td>
+                  <strong>${row['who']['name']}</strong>
+                  <span class="ektu-log__muted">${row['who']['username']}</span>
+                  <span class="ektu-log__muted">${row['who']['email']}</span>
+                </td>
+                <td>${row['course']}</td>
+                <td><strong>${row['assignment']}</strong><span class="ektu-log__muted">${row['path']}</span></td>
+                <td class="ektu-log__file">${row['work'].filename or '—'}</td>
+                <td>
+                  <span class="ektu-log__pill ektu-log__pill--${row['work'].state}">${row['state_label']}</span>
+                  % if row['staff_score']:
+                    <span class="ektu-log__muted">${row['staff_score']}</span>
+                  % endif
+                </td>
+                <td>
+                  % if row['url']:
+                    <a href="${row['url']}" target="_blank" rel="noopener">${_("Open the assignment")}</a>
+                  % endif
+                </td>
+              </tr>
+            % endfor
+            </tbody>
+          </table>
+          </div>
+          ${pager()}
+        % endif
       % endif
 
       </div>
@@ -494,6 +611,10 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
 .ektu-log__pill--failed { background: #fdecea; color: #b42318; }
 .ektu-log__pill--cancelled, .ektu-log__pill--unfinished { background: var(--ektu-surface); color: var(--ektu-muted); border: 1px solid var(--ektu-border); }
 .ektu-log__table td .ektu-log__pill { margin-bottom: 4px; }
+.ektu-log__pill--not_graded { background: #fff6d6; color: #7a5a00; }
+.ektu-log__pill--needs_approval { background: #fdf0e1; color: #9a4a06; }
+.ektu-log__pill--late { background: #fdecea; color: #b42318; }
+.ektu-log__muted.ektu-log__late { color: #b42318; }
 .ektu-log__filter input[type="search"] { min-width: 260px; }
 .ektu-log__subtitle { font-size: 19px; margin: 30px 0 12px; }
 .ektu-log__timeline { margin: 0; padding-left: 20px; }

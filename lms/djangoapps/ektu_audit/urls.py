@@ -12,4 +12,5 @@ urlpatterns = [
     path("people/", views.people, name="people"),
     path("payments/", views.payments, name="payments"),
     path("payments/<int:payment_id>/", views.payment, name="payment"),
+    path("grading/", views.grading, name="grading"),
 ]

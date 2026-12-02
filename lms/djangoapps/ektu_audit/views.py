@@ -11,14 +11,14 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
-from django.utils.translation import pgettext
+from django.utils.translation import ngettext, pgettext
 from opaque_keys import InvalidKeyError
 from opaque_keys.edx.keys import CourseKey
 
 from common.djangoapps.edxmako.shortcuts import render_to_response
 from openedx.core.djangoapps.content.course_overviews.models import CourseOverview
 
-from . import history, payments as payments_reader, uploads as uploads_reader
+from . import grading as grading_reader, history, payments as payments_reader, uploads as uploads_reader
 
 # Times are shown in Kazakhstan time (UTC+5 since 2024), where the staff are.
 LOCAL_TIME = timezone(timedelta(hours=5), "UTC+5")
@@ -82,7 +82,7 @@ def people_by_id(user_ids):
     people = {}
     for user in users:
         name = getattr(getattr(user, "profile", None), "name", "") or ""
-        people[user.id] = {"name": name or user.username, "username": user.username}
+        people[user.id] = {"name": name or user.username, "username": user.username, "email": user.email}
     return people
 
 
@@ -393,6 +393,159 @@ def payment(request, payment_id):
         "bank": payments_reader.bank_answer(found.callback_payload),
         "admin_url": admin_url,
     }, request=request)
+
+
+@staff_only
+def grading(request):
+    """Submissions to Staff Graded Assignment blocks that wait for a grade."""
+    work = grading_reader.pending_work()
+    blocks = grading_reader.blocks({entry.usage_key for entry in work})
+    # A deleted assignment cannot be graded any more, so its submissions are only counted.
+    gone = sum(1 for entry in work if not blocks[entry.usage_key].exists)
+    work = [entry for entry in work if blocks[entry.usage_key].exists]
+    learners = people_by_id({entry.user_id for entry in work})
+    names = course_names({entry.course_key for entry in work})
+    now = datetime.now(timezone.utc)
+
+    course = request.GET.get("course") or ""
+    text = (request.GET.get("q") or "").strip().lower()
+    date_from = parse_day(request.GET.get("from"))
+    date_to = parse_day(request.GET.get("to"), end=True)
+
+    def matches(entry):
+        if course and entry.course_key != course:
+            return False
+        if date_from and entry.submitted_at < date_from:
+            return False
+        if date_to and entry.submitted_at >= date_to:
+            return False
+        if text:
+            learner = learners.get(entry.user_id, {})
+            block = blocks[entry.usage_key]
+            haystack = " ".join([
+                learner.get("name", ""), learner.get("username", ""), learner.get("email", ""),
+                block.name, entry.filename,
+            ]).lower()
+            if text not in haystack:
+                return False
+        return True
+
+    found = [entry for entry in work if matches(entry)]
+
+    # The tiles count everything these filters found; the list below them may be narrowed further.
+    state = request.GET.get("state") or ""
+    try:
+        older = max(0, int(request.GET.get("older") or 0))
+    except ValueError:
+        older = 0
+    listed = found
+    if state in grading_reader.STATES:
+        listed = [entry for entry in listed if entry.state == state]
+    if older:
+        listed = [entry for entry in listed if (now - entry.submitted_at).days >= older]
+
+    page = page_number(request)
+    shown = listed[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+    rows = []
+    for entry in shown:
+        block = blocks[entry.usage_key]
+        waited = (now - entry.submitted_at).days
+        rows.append({
+            "work": entry,
+            "when": local(entry.submitted_at),
+            "waited": waited_label(waited),
+            "late": waited >= 7,
+            "who": learners.get(entry.user_id, {"name": _("User {id}").format(id=entry.user_id),
+                                                "username": "", "email": ""}),
+            "course": names.get(entry.course_key, entry.course_key),
+            "assignment": block.name or _("Untitled assignment"),
+            "path": " › ".join(part for part in block.path if part),
+            "state_label": grading_reader.state_label(entry.state),
+            "staff_score": staff_score_label(entry.staff_score, block.points),
+            "url": assignment_url(entry.course_key, entry.usage_key),
+        })
+
+    teams = grading_reader.course_teams({entry.course_key for entry in listed})
+    team_people = people_by_id({user_id for members in teams.values() for user_id in members})
+    by_course = {}
+    for entry in listed:
+        summary = by_course.setdefault(entry.course_key, {"count": 0, "oldest": entry.submitted_at})
+        summary["count"] += 1
+        summary["oldest"] = min(summary["oldest"], entry.submitted_at)
+    course_rows = sorted(({
+        "course": names.get(key, key),
+        "count": summary["count"],
+        "oldest": local(summary["oldest"]),
+        "waited": waited_label((now - summary["oldest"]).days),
+        "team": [team_people[user_id]["name"] for user_id in teams.get(key, []) if user_id in team_people],
+        "url": course_link(request, key),
+    } for key, summary in by_course.items()), key=lambda row: (-row["count"], row["course"].lower()))
+
+    all_courses = {entry.course_key for entry in work}
+    return render_to_response("ektu/course_log.html", {
+        "tab": "grading",
+        "rows": rows,
+        "course_rows": course_rows,
+        "total": len(listed),
+        "gone": gone,
+        "page": page,
+        "links": page_links(request, page, page * PAGE_SIZE < len(listed)),
+        "courses": sorted(((key, names.get(key, key)) for key in all_courses), key=lambda choice: choice[1].lower()),
+        "states": [(name, grading_reader.state_label(name)) for name in grading_reader.STATES],
+        "waiting_choices": [("7", _("Over a week")), ("30", _("Over a month"))],
+        "totals": [{
+            "state": name,
+            "label": grading_reader.state_label(name),
+            "count": sum(1 for entry in found if entry.state == name),
+            "url": filter_link(request, state=name, older=None),
+            "active": state == name and not older,
+        } for name in grading_reader.STATES] + [{
+            "state": "late",
+            "label": _("Waiting over a week"),
+            "count": sum(1 for entry in found if (now - entry.submitted_at).days >= 7),
+            "url": filter_link(request, state=None, older="7"),
+            "active": older == 7 and not state,
+        }],
+        "params": request.GET,
+    }, request=request)
+
+
+def waited_label(days):
+    if days < 1:
+        return _("sent today")
+    return ngettext("waiting {count} day", "waiting {count} days", days).format(count=days)
+
+
+def staff_score_label(score, points):
+    if score is None:
+        return ""
+    if points:
+        return _("staff grade: {score} of {points}").format(score=score, points=points)
+    return _("staff grade: {score}").format(score=score)
+
+
+def assignment_url(course_key, usage_key):
+    """The assignment in the course, where staff open the grading screen."""
+    try:
+        return reverse("jump_to", kwargs={"course_id": course_key, "location": usage_key})
+    except NoReverseMatch:
+        return ""
+
+
+def filter_link(request, **changes):
+    """This page with the same filters, some of them changed (None removes one)."""
+    params = request.GET.copy()
+    for name, value in changes.items():
+        if value is None:
+            params.pop(name, None)
+        else:
+            params[name] = value
+    params.pop("page", None)
+    return "?" + params.urlencode()
+
+
+def course_link(request, course_key):
+    return filter_link(request, course=course_key)
 
 
 def state_link(request, state):
