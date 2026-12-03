@@ -488,7 +488,7 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
             <tbody>
             % for row in course_rows:
               <tr>
-                <td><a href="${row['url']}">${row['course']}</a></td>
+                <td><a href="${row['url']}">${row['course']}</a><span class="ektu-log__muted">${row['course_key']}</span></td>
                 <td>${row['count']}</td>
                 <td class="ektu-log__nowrap">${row['oldest']}<span class="ektu-log__muted">${row['waited']}</span></td>
                 <td>
@@ -522,7 +522,12 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
                   <span class="ektu-log__muted">${row['who']['username']}</span>
                   <span class="ektu-log__muted">${row['who']['email']}</span>
                 </td>
-                <td>${row['course']}</td>
+                <td>
+                  ${row['course']}
+                  % if row['course_key']:
+                    <span class="ektu-log__muted">${row['course_key']}</span>
+                  % endif
+                </td>
                 <td><strong>${row['assignment']}</strong><span class="ektu-log__muted">${row['path']}</span></td>
                 <td class="ektu-log__file">${row['work'].filename or '—'}</td>
                 <td>
@@ -614,6 +619,8 @@ from lms.djangoapps.ektu_audit import payments as ektu_payments
 .ektu-log__pill--not_graded { background: #fff6d6; color: #7a5a00; }
 .ektu-log__pill--needs_approval { background: #fdf0e1; color: #9a4a06; }
 .ektu-log__pill--late { background: #fdecea; color: #b42318; }
+.ektu-log__total .ektu-log__pill--not_graded, .ektu-log__total .ektu-log__pill--needs_approval,
+.ektu-log__total .ektu-log__pill--late { white-space: normal; }
 .ektu-log__muted.ektu-log__late { color: #b42318; }
 .ektu-log__filter input[type="search"] { min-width: 260px; }
 .ektu-log__subtitle { font-size: 19px; margin: 30px 0 12px; }

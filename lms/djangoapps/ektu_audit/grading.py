@@ -40,7 +40,7 @@ Block = namedtuple("Block", "exists name path points")
 def state_label(state):
     return {
         NOT_GRADED: _("Not graded"),
-        NEEDS_APPROVAL: _("Graded by staff, awaiting approval"),
+        NEEDS_APPROVAL: _("Awaiting approval"),
     }[state]
 
 

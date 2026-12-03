@@ -1,6 +1,7 @@
 """
 The course log pages. Staff only: they show who edited what across all courses.
 """
+from collections import Counter
 from datetime import datetime, time, timedelta, timezone
 from functools import wraps
 
@@ -442,14 +443,19 @@ def grading(request):
     if state in grading_reader.STATES:
         listed = [entry for entry in listed if entry.state == state]
     if older:
-        listed = [entry for entry in listed if (now - entry.submitted_at).days >= older]
+        listed = [entry for entry in listed if waited_days(entry.submitted_at, now) >= older]
+
+    # Two runs of a course often share a name, so a repeated name is shown with the course's key.
+    all_courses = {entry.course_key for entry in work}
+    same_name = Counter(names.get(key, key) for key in all_courses)
 
     page = page_number(request)
     shown = listed[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
     rows = []
     for entry in shown:
         block = blocks[entry.usage_key]
-        waited = (now - entry.submitted_at).days
+        waited = waited_days(entry.submitted_at, now)
+        course_name = names.get(entry.course_key, entry.course_key)
         rows.append({
             "work": entry,
             "when": local(entry.submitted_at),
@@ -457,7 +463,8 @@ def grading(request):
             "late": waited >= 7,
             "who": learners.get(entry.user_id, {"name": _("User {id}").format(id=entry.user_id),
                                                 "username": "", "email": ""}),
-            "course": names.get(entry.course_key, entry.course_key),
+            "course": course_name,
+            "course_key": entry.course_key if same_name[course_name] > 1 else "",
             "assignment": block.name or _("Untitled assignment"),
             "path": " › ".join(part for part in block.path if part),
             "state_label": grading_reader.state_label(entry.state),
@@ -474,14 +481,14 @@ def grading(request):
         summary["oldest"] = min(summary["oldest"], entry.submitted_at)
     course_rows = sorted(({
         "course": names.get(key, key),
+        "course_key": key,
         "count": summary["count"],
         "oldest": local(summary["oldest"]),
-        "waited": waited_label((now - summary["oldest"]).days),
+        "waited": waited_label(waited_days(summary["oldest"], now)),
         "team": [team_people[user_id]["name"] for user_id in teams.get(key, []) if user_id in team_people],
         "url": course_link(request, key),
     } for key, summary in by_course.items()), key=lambda row: (-row["count"], row["course"].lower()))
 
-    all_courses = {entry.course_key for entry in work}
     return render_to_response("ektu/course_log.html", {
         "tab": "grading",
         "rows": rows,
@@ -490,7 +497,11 @@ def grading(request):
         "gone": gone,
         "page": page,
         "links": page_links(request, page, page * PAGE_SIZE < len(listed)),
-        "courses": sorted(((key, names.get(key, key)) for key in all_courses), key=lambda choice: choice[1].lower()),
+        "courses": sorted(
+            ((key, f"{name} ({key})" if same_name[name] > 1 else name)
+             for key, name in ((key, names.get(key, key)) for key in all_courses)),
+            key=lambda choice: choice[1].lower(),
+        ),
         "states": [(name, grading_reader.state_label(name)) for name in grading_reader.STATES],
         "waiting_choices": [("7", _("Over a week")), ("30", _("Over a month"))],
         "totals": [{
@@ -502,12 +513,17 @@ def grading(request):
         } for name in grading_reader.STATES] + [{
             "state": "late",
             "label": _("Waiting over a week"),
-            "count": sum(1 for entry in found if (now - entry.submitted_at).days >= 7),
+            "count": sum(1 for entry in found if waited_days(entry.submitted_at, now) >= 7),
             "url": filter_link(request, state=None, older="7"),
             "active": older == 7 and not state,
         }],
         "params": request.GET,
     }, request=request)
+
+
+def waited_days(moment, now):
+    """Calendar days in Kazakhstan: work sent yesterday evening has waited a day this morning."""
+    return (now.astimezone(LOCAL_TIME).date() - moment.astimezone(LOCAL_TIME).date()).days
 
 
 def waited_label(days):
@@ -517,11 +533,12 @@ def waited_label(days):
 
 
 def staff_score_label(score, points):
+    """A grade that only counts once somebody with the course's Admin role approves it."""
     if score is None:
         return ""
     if points:
-        return _("staff grade: {score} of {points}").format(score=score, points=points)
-    return _("staff grade: {score}").format(score=score)
+        return _("grade {score} of {points}, a course admin has to approve it").format(score=score, points=points)
+    return _("grade {score}, a course admin has to approve it").format(score=score)
 
 
 def assignment_url(course_key, usage_key):
