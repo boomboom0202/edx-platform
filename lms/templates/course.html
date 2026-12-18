@@ -5,8 +5,10 @@ from django.utils.translation import gettext as _
 from django.urls import reverse
 %>
 ## "price" is optional: only the catalog passes it, and only for courses that
-## are actually for sale. Everywhere else this template is included unchanged.
-<%page args="course, price=None" expression_filter="h"/>
+## are actually for sale. "for_sale" is False only in the catalog, for a course
+## with no price, which then says it cannot be taken for a fee. Everywhere else
+## both are left out and this template is included unchanged.
+<%page args="course, price=None, for_sale=None" expression_filter="h"/>
 <article class="course" id="${course.id}" role="region" aria-label="${course.display_name_with_default}">
   <a href="${reverse('about_course', args=[str(course.id)])}">
     <header class="course-image">
@@ -30,6 +32,9 @@ from django.urls import reverse
       else:
           course_date_string = ''
       %>
+      % if for_sale is False:
+          <div class="course-unpaid">${_("Not available for paid enrollment")}</div>
+      % endif
       % if course.advertised_start is not None:
           <div class="course-date" aria-hidden="true">${_("Starts")}: ${course.advertised_start}</div>
       % else:
@@ -42,6 +47,8 @@ from django.urls import reverse
         <li>${course.display_number_with_default}</li>
         % if price:
             <li>${_("Price")}: ${price}</li>
+        % elif for_sale is False:
+            <li>${_("Not available for paid enrollment")}</li>
         % endif
         % if course.advertised_start is not None:
             <li>${_("Starts")}: <time itemprop="startDate">${course.advertised_start}</time></li>

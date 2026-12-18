@@ -864,6 +864,16 @@ header.global-header .ektu-lang-control .language-selector:focus {
   border-top: 1px solid var(--ektu-border);
 }
 .courses-listing-item .course .course-name { padding-bottom: 14px; }
+/* A catalog course with no price says so above the date line. It takes the
+   date's place at the bottom, so the dates still line up across a row. */
+.courses-listing-item .course .course-unpaid {
+  color: var(--ektu-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: auto;
+  padding-bottom: 12px;
+}
+.courses-listing-item .course .course-unpaid + .course-date { margin-top: 0; }
 
 /* ----------------------------------------------------------------------- */
 /*  EKTU full-bleed page reset                                              */
