@@ -25,6 +25,8 @@ urlpatterns = [
     path('data-consent', views.render, {'template': 'data-consent.html'}, name="data_consent"),
     # EKTU: the Center for Educational Technologies team, linked from the header.
     path('team', views.render, {'template': 'team.html'}, name="team"),
+    # EKTU: the price list for MOOCs approved by the rector, one credit for one learner.
+    path('price-list', views.render, {'template': 'price-list.html'}, name="price_list"),
 
     # Press releases
     re_path(r'^press/([_a-zA-Z0-9-]+)$', views.render_press_release, name='press_release'),

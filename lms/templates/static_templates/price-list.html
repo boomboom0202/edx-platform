@@ -1,0 +1,76 @@
+<%page expression_filter="h"/>
+<%!
+## No gettext here on purpose: like the public offer, this is an approved
+## document of the university and is published in the language it was signed in.
+from django.urls import reverse
+%>
+<%inherit file="../main.html" />
+
+## ============================================================================
+##  ПРЕЙСКУРАНТ СТОИМОСТИ ЗАТРАТ МООК
+##
+##  Переписан с подписанного документа, утверждённого ректором 05.10.2026.
+##  Сам скан с подписями и печатью на сайт не выкладывается.
+##
+##  Цены курсов в каталоге задаются в режимах курса (Course Modes) и должны
+##  совпадать с этим документом: число кредитов курса × стоимость кредита.
+##  При новом прейскуранте поменять здесь сумму, дату и подписантов.
+## ============================================================================
+
+<%block name="pagetitle">Прейскурант</%block>
+<%block name="bodyclass">ektu-page ektu-page-doc</%block>
+
+<main id="main" aria-label="Content" tabindex="-1">
+  <section class="ektu-static ektu-legal">
+
+    <header class="ektu-page-hero">
+      <div class="ektu-wrap">
+        <span class="ektu-eyebrow">Стоимость обучения</span>
+        <h1><%block name="pageheader">Прейскурант</%block></h1>
+        <p>Стоимость затрат массовых открытых онлайн-курсов (МООК, онлайн-обучение)</p>
+      </div>
+    </header>
+
+    <section class="ektu-section">
+      <div class="ektu-wrap ektu-wrap--narrow">
+
+        <p class="ektu-legal__meta">Утверждён 5 октября 2026 года</p>
+
+        <div class="ektu-price__approval">
+          <p><b>Утверждаю:</b><br>
+             Председатель правления — ректор<br>
+             Восточно-Казахстанского технического университета имени Д. Серикбаева<br>
+             С. Ж. Рахметуллина</p>
+        </div>
+
+        <table class="ektu-price__table">
+          <caption>Прейскурант стоимости затрат массовых открытых онлайн-курсов (МООК, онлайн-обучение)</caption>
+          <thead>
+            <tr>
+              <th scope="col">№ п/п</th>
+              <th scope="col">Наименование</th>
+              <th scope="col" class="ektu-price__sum">Сумма, тенге</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Стоимость 1 кредита на 1 слушателя</td>
+              <td class="ektu-price__sum">15 000</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="ektu-price__note">Цена курса в <a href="${reverse('courses')}">каталоге</a> — это число его кредитов, умноженное на стоимость кредита. Например, курс на 5 кредитов стоит 75 000 тенге.</p>
+
+        <div class="ektu-legal__requisites ektu-price__signers">
+          <p>Член правления — проректор по академическим вопросам <span>А. Х. Машекенова</span></p>
+          <p>Главный бухгалтер <span>Н. В. Всяких</span></p>
+          <p>Начальник ФАО <span>Л. Ж. Молдашева</span></p>
+        </div>
+
+      </div>
+    </section>
+
+  </section>
+</main>

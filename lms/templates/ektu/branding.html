@@ -1816,6 +1816,52 @@ body.ektu-page .content-wrapper {
 .ektu-legal__requisites p { margin: 0 0 6px; }
 .ektu-legal__requisites p:last-child { margin-bottom: 0; }
 
+/* Price list (/price-list): the approved document as a table, not a scan. */
+.ektu-price__approval {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 28px;
+}
+.ektu-price__approval p { text-align: end; margin: 0; }
+.ektu-price__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--ektu-border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 0 0 20px;
+}
+.ektu-price__table caption {
+  caption-side: top;
+  text-align: start;
+  font-family: var(--ektu-font-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--ektu-ink);
+  padding: 0 0 12px;
+}
+.ektu-price__table th,
+.ektu-price__table td {
+  padding: 14px 18px;
+  text-align: start;
+  border-bottom: 1px solid var(--ektu-border);
+  vertical-align: top;
+}
+.ektu-price__table th {
+  background: var(--ektu-surface);
+  color: var(--ektu-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ektu-price__table tbody tr:last-child td { border-bottom: 0; }
+.ektu-price__table td:first-child { width: 64px; color: var(--ektu-muted); }
+.ektu-price__table .ektu-price__sum { text-align: end; white-space: nowrap; }
+.ektu-price__table td.ektu-price__sum { font-weight: 700; font-size: 20px; color: var(--ektu-primary-dark); }
+.ektu-static p.ektu-price__note { color: var(--ektu-muted); margin-bottom: 32px; }
+.ektu-price__signers p { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ektu-price__signers span { font-weight: 700; }
+
 /* Two-column card row (sign-in paths) */
 .ektu-two-col {
   display: grid;
