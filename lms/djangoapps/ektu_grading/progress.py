@@ -13,7 +13,7 @@ from collections import OrderedDict, defaultdict, namedtuple
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Max
+from django.db.models import Max, Q
 from opaque_keys.edx.keys import CourseKey
 
 from common.djangoapps.student.models import CourseAccessRole, CourseEnrollment
@@ -170,10 +170,12 @@ def _started(course_keys, work):
     """
     {(course id, user id), ...} of those who answered something that is graded now or sent in work that
     waits for a grade. Attempts at what a teacher has since removed or stopped grading do not count.
+    A grade set by hand or by proctoring (a rejected exam is overridden with zero) does.
     """
     graded = {key: _graded_subsections(key) for key in course_keys}
     attempted = PersistentSubsectionGrade.objects.filter(
-        course_id__in=list(course_keys), first_attempted__isnull=False, possible_graded__gt=0,
+        Q(first_attempted__isnull=False) | Q(override__isnull=False),
+        course_id__in=list(course_keys), possible_graded__gt=0,
     ).values_list("course_id", "user_id", "usage_key")
     started = {
         (str(course_key), user_id) for course_key, user_id, usage_key in attempted

@@ -179,7 +179,8 @@ class ProgressPagesTest(TestCase):
         PersistentSubsectionGradeOverride.objects.create(
             grade=self.score(user, "test1", 0, attempted=None), earned_graded_override=9, possible_graded_override=10,
         )
-        assert self.shown(self.open())["learner"]["marks"][0] == [9, 10, "done"]
+        learner = self.shown(self.open())["learner"]
+        assert learner["marks"][0] == [9, 10, "done"] and learner["status"] == "learning"
 
     def test_statuses(self):
         GeneratedCertificateFactory(user=self.learner("graduate", 0.75, "Pass"), course_id=KEY, status="downloadable")
