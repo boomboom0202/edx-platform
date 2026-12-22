@@ -1,0 +1,213 @@
+<%page expression_filter="h"/>
+<%!
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from openedx.core.djangolib.js_utils import dump_js_escaped_json
+%>
+<%inherit file="../main.html" />
+<%namespace name="static" file="../static_content.html"/>
+
+## Проверка работ для преподавателей (см. ektu_grading/views.py): список работ, которые ждут оценки,
+## и окно с файлом слушателя и полем оценки. Поведение окна — в lms/static/ektu/js/grading.js.
+
+<%block name="pagetitle">${_("Grade learners' work")}</%block>
+<%block name="bodyclass">ektu-page ektu-page-grading</%block>
+
+<main id="main" aria-label="Content" tabindex="-1">
+  <section class="ektu-static ektu-log">
+
+    <header class="ektu-page-hero">
+      <div class="ektu-wrap">
+        <span class="ektu-eyebrow">${_("For course teams")}</span>
+        <h1><%block name="pageheader">${_("Grade learners' work")}</%block></h1>
+        <p>${_("Assignments that learners of your courses sent for grading. Open a work, look at the file and enter the grade right here.")}</p>
+      </div>
+    </header>
+
+    <section class="ektu-section">
+      <div class="ektu-wrap">
+
+      % if not any_work:
+        <p class="ektu-grading__empty">${_("Nothing is waiting for a grade in your courses.")}</p>
+      % else:
+        <form class="ektu-log__filters" method="get">
+          <label class="ektu-log__filter">
+            <span>${_("Search")}</span>
+            <input type="search" name="q" value="${params.get('q', '')}" placeholder="${_('Learner, assignment or file')}">
+          </label>
+          % if len(courses) > 1:
+          <label class="ektu-log__filter">
+            <span>${_("Course")}</span>
+            <select name="course">
+              <option value="">${_("All courses")}</option>
+              % for key, title in courses:
+                <option value="${key}" ${'selected' if params.get('course') == key else ''}>${title}</option>
+              % endfor
+            </select>
+          </label>
+          % endif
+          <button type="submit" class="ektu-btn">${_("Show")}</button>
+        </form>
+
+        <p class="ektu-log__muted">
+          ${_("Found: {count}").format(count=total)}.
+          ${_("The longest waiting come first. Times are in Kazakhstan time (UTC+5).")}
+          % if total > len(rows):
+            ${_("The first {count} are shown: reload the page after grading them to see the rest.").format(count=len(rows))}
+          % endif
+        </p>
+
+        % if not rows:
+          <p>${_("Nothing found for these filters.")}</p>
+        % else:
+          <div class="ektu-log__table-wrap">
+          <table class="ektu-log__table ektu-grading__table">
+            <thead><tr>
+              <th>${_("Submitted")}</th><th>${_("Learner")}</th><th>${_("Course")}</th><th>${_("Assignment")}</th><th>${_("File")}</th><th>${_("Status")}</th><th></th>
+            </tr></thead>
+            <tbody>
+            % for row in rows:
+              <tr data-work="${row['id']}">
+                <td class="ektu-log__nowrap">
+                  ${row['when']}
+                  <span class="ektu-log__muted ${'ektu-log__late' if row['late'] else ''}">${row['waited']}</span>
+                </td>
+                <td><strong>${row['learner']}</strong><span class="ektu-log__muted">${row['username']}</span></td>
+                <td>${row['course']}</td>
+                <td><strong>${row['assignment']}</strong><span class="ektu-log__muted">${row['path']}</span></td>
+                <td class="ektu-log__file">${row['filename']}</td>
+                <td><span class="ektu-log__pill ektu-log__pill--${row['state']} ektu-grading__state" data-state>${row['state_label']}</span></td>
+                <td><button type="button" class="ektu-btn ektu-grading__open" data-open>${row['button']}</button></td>
+              </tr>
+            % endfor
+            </tbody>
+          </table>
+          </div>
+          <p class="sr" role="status" data-announce></p>
+        % endif
+      % endif
+
+      </div>
+    </section>
+  </section>
+</main>
+
+% if rows:
+<dialog class="ektu-grade" id="ektu-grade" aria-labelledby="ektu-grade-title">
+  <header class="ektu-grade__head">
+    <div>
+      <h2 id="ektu-grade-title" data-field="learner"></h2>
+      <p><strong data-field="assignment"></strong> <span data-field="course"></span></p>
+    </div>
+    <button type="button" class="ektu-grade__close" data-close aria-label="${_('Close')}">×</button>
+  </header>
+
+  <div class="ektu-grade__body">
+    <div class="ektu-grade__file">
+      <div class="ektu-grade__file-bar">
+        <span class="ektu-grade__file-name" data-field="filename"></span>
+        <a data-view target="_blank" rel="noopener">${_("Open in a new tab")}</a>
+        <a data-download>${_("Download")}</a>
+      </div>
+      <div class="ektu-grade__preview" data-preview></div>
+      <div class="ektu-grade__no-preview" data-no-preview hidden>
+        <p>${_("The browser cannot show this kind of file. Download it and open it on your computer.")}</p>
+        <a class="ektu-btn" data-download>${_("Download the file")}</a>
+      </div>
+    </div>
+
+    <form class="ektu-grade__form" method="post" novalidate>
+      <input type="hidden" name="csrfmiddlewaretoken" value="${csrf_token}">
+      <input type="hidden" name="version">
+      <dl class="ektu-grade__facts">
+        <dt>${_("Submitted")}</dt><dd><span data-field="when"></span> · <span data-field="waited"></span></dd>
+        <dt>${_("Place in the course")}</dt><dd data-field="path"></dd>
+      </dl>
+      <p class="ektu-grade__note" data-suggested hidden></p>
+      <label class="ektu-grade__label" for="ektu-grade-score">${_("Grade")}</label>
+      <div class="ektu-grade__score">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" id="ektu-grade-score" name="grade" aria-describedby="ektu-grade-error">
+        <span data-points></span>
+      </div>
+      <label class="ektu-grade__label" for="ektu-grade-comment">${_("Comment for the learner")}</label>
+      <textarea id="ektu-grade-comment" name="comment" rows="5" maxlength="${comment_length}" placeholder="${_('Optional')}"></textarea>
+      <p class="ektu-grade__note" data-not-final hidden>${_("You are course staff in this course, so the learner will see the grade after a course admin approves it.")}</p>
+      <p class="ektu-grade__error" id="ektu-grade-error" role="alert" data-error></p>
+      <div class="ektu-grade__actions">
+        <button type="submit" class="ektu-btn" data-save></button>
+        <a data-assignment target="_blank" rel="noopener">${_("Open the assignment")}</a>
+      </div>
+    </form>
+  </div>
+</dialog>
+<script type="application/json" id="ektu-grading-window">${window | n, dump_js_escaped_json}</script>
+<script src="${static.url('ektu/js/grading.js')}"></script>
+% endif
+
+<%include file="/ektu/log_styles.html" />
+<style>
+.ektu-grading__empty { font-size: 18px; }
+.ektu-grading__table td { vertical-align: middle; }
+.ektu-grading__table .ektu-log__file { min-width: 150px; }
+.ektu-grading__state { white-space: normal; border-radius: 14px; }
+.ektu-log__pill--graded { background: rgba(var(--ektu-primary-rgb), 0.14); color: var(--ektu-primary); }
+.ektu-grading__open.ektu-btn { border: 0; cursor: pointer; padding: 9px 20px; font-size: 14px; white-space: nowrap; }
+tr.is-graded .ektu-grading__open.ektu-btn { background: transparent; color: var(--ektu-primary); box-shadow: inset 0 0 0 1.5px var(--ektu-border); }
+
+.ektu-grade {
+  box-sizing: border-box; width: min(1180px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px));
+  max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden;
+  background: #fff; color: var(--ektu-ink); font-family: var(--ektu-font-body); font-size: 15px; line-height: 1.5;
+  box-shadow: 0 30px 80px rgba(1, 58, 58, 0.35);
+}
+.ektu-grade[open] { display: flex; flex-direction: column; }
+.ektu-grade::backdrop { background: rgba(1, 58, 58, 0.55); }
+.ektu-grade *, .ektu-grade *::before { box-sizing: border-box; }
+.ektu-grade__head { display: flex; justify-content: space-between; gap: 20px; padding: 18px 24px; border-bottom: 1px solid var(--ektu-border); }
+.ektu-grade__head h2 { margin: 0; font-family: var(--ektu-font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--ektu-ink); text-align: start; }
+.ektu-grade__head p { margin: 4px 0 0; color: var(--ektu-muted); font-size: 14px; }
+.ektu-grade__head p strong { color: var(--ektu-ink); }
+.ektu-grade button.ektu-grade__close {
+  flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--ektu-surface);
+  color: var(--ektu-ink); font: 400 26px/1 var(--ektu-font-body); text-shadow: none; box-shadow: none; cursor: pointer;
+}
+.ektu-grade button.ektu-grade__close:hover { background: var(--ektu-border); }
+.ektu-grade__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+.ektu-grade__file { min-height: 0; display: flex; flex-direction: column; background: var(--ektu-surface); border-right: 1px solid var(--ektu-border); }
+.ektu-grade__file-bar { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--ektu-border); font-size: 14px; }
+.ektu-grade__file-name { flex: 1; min-width: 160px; font-weight: 600; word-break: break-word; }
+.ektu-grade__file-bar a, .ektu-grade__actions a { color: var(--ektu-primary); font-weight: 600; }
+.ektu-grade__preview { flex: 1; min-height: 0; overflow: auto; display: flex; }
+.ektu-grade__preview iframe { flex: 1; width: 100%; height: 100%; border: 0; }
+.ektu-grade__preview img { display: block; max-width: 100%; height: auto; margin: auto; }
+.ektu-grade__no-preview { margin: auto; padding: 24px; max-width: 380px; text-align: center; }
+.ektu-grade__no-preview p { margin: 0 0 18px; color: var(--ektu-muted); }
+.ektu-grade [hidden] { display: none !important; }
+.ektu-grade form.ektu-grade__form { overflow: auto; margin: 0; padding: 20px 24px 24px; }
+.ektu-grade__facts { margin: 0 0 18px; font-size: 14px; }
+.ektu-grade__facts dt { color: var(--ektu-muted); }
+.ektu-grade__facts dd { margin: 0 0 8px; }
+.ektu-grade label.ektu-grade__label { display: block; margin: 0 0 6px; color: var(--ektu-ink); font: 600 15px/1.4 var(--ektu-font-body); }
+.ektu-grade__score { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; color: var(--ektu-muted); }
+.ektu-grade__form input[type="text"], .ektu-grade__form textarea {
+  border: 1.5px solid var(--ektu-border); border-radius: 10px; background: #fff; box-shadow: none; color: var(--ektu-ink);
+  font-family: var(--ektu-font-body); font-style: normal; font-size: 15px; line-height: 1.45; padding: 10px 12px;
+}
+.ektu-grade__form input[type="text"] { width: 104px; height: auto; font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.ektu-grade__form textarea { display: block; width: 100%; height: auto; min-height: 110px; margin-bottom: 16px; resize: vertical; }
+.ektu-grade__form input[type="text"]:focus, .ektu-grade__form textarea:focus { border-color: var(--ektu-primary); outline: 3px solid rgba(var(--ektu-primary-rgb), 0.2); }
+.ektu-grade__form input[aria-invalid="true"] { border-color: #b42318; }
+.ektu-grade__note { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #fff6d6; color: #7a5a00; font-size: 14px; }
+.ektu-grade__error { margin: 0 0 12px; color: #b42318; font-weight: 600; font-size: 14px; }
+.ektu-grade__error:empty { display: none; }
+.ektu-grade__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; font-size: 14px; }
+.ektu-grade__actions .ektu-btn { border: 0; cursor: pointer; padding: 12px 26px; }
+.ektu-grade__actions .ektu-btn[disabled] { opacity: 0.6; cursor: default; }
+@media (max-width: 860px) {
+  .ektu-grade { width: 100vw; height: 100%; border-radius: 0; }
+  .ektu-grade__body { display: block; overflow: auto; }
+  .ektu-grade__file { height: 46vh; border-right: 0; border-bottom: 1px solid var(--ektu-border); }
+  .ektu-grade form.ektu-grade__form { overflow: visible; }
+}
+</style>

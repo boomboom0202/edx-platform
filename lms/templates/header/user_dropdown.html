@@ -10,6 +10,7 @@ from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 
+from lms.djangoapps.ektu_grading.grades import teaches
 from openedx.core.djangoapps.user_api.accounts.image_helpers import get_profile_image_urls_for_user
 from openedx.features.enterprise_support.utils import get_enterprise_learner_generic_name, get_enterprise_learner_portal
 %>
@@ -55,6 +56,10 @@ should_show_order_history = not enterprise_customer_portal and bool(order_histor
         <div class="mobile-nav-item dropdown-item dropdown-nav-item"><a href="${settings.ACCOUNT_MICROFRONTEND_URL}" role="menuitem">${_("Account")}</a></div>
         % if should_show_order_history:
             <div class="mobile-nav-item dropdown-item dropdown-nav-item"><a href="${order_history_url}" role="menuitem">${_("Order History")}</a></div>
+        % endif
+        ## EKTU: the grading page (ektu_grading), for people who teach at least one course.
+        % if teaches(self.real_user):
+            <div class="mobile-nav-item dropdown-item dropdown-nav-item"><a href="${reverse('ektu_grading:queue')}" role="menuitem">${_("Grade learners' work")}</a></div>
         % endif
         ## EKTU: the staff course log (ektu_audit), for platform administrators only.
         % if self.real_user.is_staff or self.real_user.is_superuser:

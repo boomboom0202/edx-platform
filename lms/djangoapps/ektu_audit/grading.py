@@ -44,14 +44,19 @@ def state_label(state):
     }[state]
 
 
-def pending_work():
-    """Every submission that was sent for grading and has no grade, newest first."""
+def pending_work(course_keys=None):
+    """
+    Every submission that was sent for grading and has no grade, newest first; only from the courses
+    in course_keys (strings) when they are given.
+    """
     newest = {}
     submissions = (
         Submission.objects.filter(student_item__item_type=ITEM_TYPE, status=ACTIVE)
         .select_related("student_item")
         .order_by("student_item_id", "-submitted_at", "-id")
     )
+    if course_keys is not None:
+        submissions = submissions.filter(student_item__course_id__in=list(course_keys))
     for submission in submissions:
         newest.setdefault(submission.student_item_id, submission)
 
@@ -62,7 +67,7 @@ def pending_work():
     }
     waiting = [
         submission for item_id, submission in newest.items()
-        if item_id not in graded and _finalized(submission)
+        if item_id not in graded and is_finalized(submission)
     ]
 
     anonymous = dict(
@@ -94,7 +99,7 @@ def pending_work():
     return work
 
 
-def _finalized(submission):
+def is_finalized(submission):
     answer = submission.answer if isinstance(submission.answer, dict) else {}
     return bool(answer.get("finalized", True))
 
@@ -144,7 +149,7 @@ def blocks(usage_keys):
         # One read of the course structure for all of its assignments.
         with store.bulk_operations(course_key):
             for key, usage_key in keys:
-                block = _read_block(store, usage_key)
+                block = read_block(store, usage_key)
                 cache.set(_cache_key(key), tuple(block), BLOCK_CACHE_SECONDS)
                 found[key] = block
     return found
@@ -154,7 +159,7 @@ def _cache_key(usage_key):
     return "ektu_audit.sga_block." + hashlib.sha1(usage_key.encode("utf-8")).hexdigest()
 
 
-def _read_block(store, usage_key):
+def read_block(store, usage_key):
     try:
         block = store.get_item(usage_key)
     except ItemNotFoundError:
