@@ -1,0 +1,25 @@
+## The frame of the windows on the course team's pages: grading a work (grading.html) and a learner's grades (progress.html).
+<style>
+.ektu-grade {
+  box-sizing: border-box; width: min(1180px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px));
+  max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden;
+  background: #fff; color: var(--ektu-ink); font-family: var(--ektu-font-body); font-size: 15px; line-height: 1.5;
+  box-shadow: 0 30px 80px rgba(1, 58, 58, 0.35);
+}
+.ektu-grade[open] { display: flex; flex-direction: column; }
+.ektu-grade::backdrop { background: rgba(1, 58, 58, 0.55); }
+.ektu-grade *, .ektu-grade *::before { box-sizing: border-box; }
+.ektu-grade__head { display: flex; justify-content: space-between; gap: 20px; padding: 18px 24px; border-bottom: 1px solid var(--ektu-border); }
+.ektu-grade__head h2 { margin: 0; font-family: var(--ektu-font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--ektu-ink); text-align: start; }
+.ektu-grade__head p { margin: 4px 0 0; color: var(--ektu-muted); font-size: 14px; }
+.ektu-grade__head p strong { color: var(--ektu-ink); }
+.ektu-grade button.ektu-grade__close {
+  flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--ektu-surface);
+  color: var(--ektu-ink); font: 400 26px/1 var(--ektu-font-body); text-shadow: none; box-shadow: none; cursor: pointer;
+}
+.ektu-grade button.ektu-grade__close:hover { background: var(--ektu-border); }
+.ektu-grade [hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .ektu-grade { width: 100vw; height: 100%; border-radius: 0; }
+}
+</style>

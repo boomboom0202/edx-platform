@@ -1,0 +1,216 @@
+<%page expression_filter="h"/>
+<%!
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from openedx.core.djangolib.js_utils import dump_js_escaped_json
+%>
+<%inherit file="../main.html" />
+<%namespace name="static" file="../static_content.html"/>
+
+## Успеваемость слушателей одного курса (см. ektu_grading/progress.py): сводка, таблица и окно
+## с оценками слушателя по заданиям. Поведение — в lms/static/ektu/js/progress.js.
+
+<%block name="pagetitle">${_("Learners' progress")}</%block>
+<%block name="bodyclass">ektu-page ektu-page-grading</%block>
+
+<main id="main" aria-label="Content" tabindex="-1">
+  <section class="ektu-static ektu-log">
+
+    <header class="ektu-page-hero">
+      <div class="ektu-wrap">
+        <span class="ektu-eyebrow">${_("For course teams")}</span>
+        <h1><%block name="pageheader">${_("Learners' progress")}</%block></h1>
+        <p>${_("The grades of every learner of the course. The results are the same ones that learners see on their Progress page.")}</p>
+      </div>
+    </header>
+
+    <section class="ektu-section">
+      <div class="ektu-wrap">
+      <%include file="/ektu/grading_tabs.html" args="active='progress'" />
+
+      % if len(courses) > 1:
+        <div class="ektu-progress__switch">
+          <a href="${reverse('ektu_grading:progress')}">← ${_("All courses")}</a>
+          <select data-switch aria-label="${_('Course')}">
+            % for url, name, current in courses:
+              <option value="${url}" ${'selected' if current else ''}>${name}</option>
+            % endfor
+          </select>
+        </div>
+      % endif
+      <h2 class="ektu-progress__title">${title}</h2>
+
+      % if not rows:
+        <p class="ektu-progress__empty">${_("Nobody is enrolled in this course yet.")}</p>
+      % else:
+        % if no_assignments:
+          <p class="ektu-progress__warning">${_("This course has no graded assignments open to learners, so everybody's result is 0%.")}</p>
+        % else:
+          <div class="ektu-progress__rules">
+            <p>
+              % if passing:
+                ${_("To pass the course a learner needs {percent}%.").format(percent=passing)}
+              % endif
+              ${_("Assignments that are not done count as 0. The result is made of:")}
+            </p>
+            <ul>
+            % for kind in kinds:
+              % if kind.weight > 0 or kind.count:
+              <li>
+                <strong>${kind.name}</strong> — ${_("{percent}% of the result").format(percent=round(kind.weight * 100))},
+                % if not kind.count:
+                  <span class="ektu-log__late">${_("the course has no such assignments")}</span>
+                % else:
+                  ${_("assignments: {count}").format(count=kind.count)}
+                  % if kind.planned > kind.count:
+                    <span class="ektu-log__late">${_("(the settings expect {planned}, the missing ones count as 0)").format(planned=kind.planned)}</span>
+                  % endif
+                  % if kind.dropped:
+                    ${_("(the lowest results are not counted: {count})").format(count=kind.dropped)}
+                  % endif
+                % endif
+              </li>
+              % endif
+            % endfor
+            </ul>
+          </div>
+          % if out_of_reach:
+          <p class="ektu-progress__warning">
+            <strong>${_("Nobody can pass this course now.")}</strong>
+            ${_("Full marks for every assignment give {highest}%, while {passing}% is needed. Compare the number of assignments and their weights with what the course has.").format(highest=highest, passing=passing)}
+            <a href="${grading_url}" target="_blank" rel="noopener">${_("Open the grading settings in Studio")}</a>
+          </p>
+          % endif
+        % endif
+
+        <div class="ektu-log__totals">
+          <button type="button" class="ektu-log__total is-active" data-status="" aria-pressed="true">
+            <span>${_("All learners")}</span><strong>${len(rows)}</strong>
+          </button>
+          % for status, label, count in statuses:
+          <button type="button" class="ektu-log__total" data-status="${status}" aria-pressed="false">
+            <span>${label}</span><strong>${count}</strong>
+          </button>
+          % endfor
+          <div class="ektu-log__total ektu-progress__figure">
+            <span>${_("Average result")}</span><strong>${average}%</strong>
+          </div>
+          % if waiting:
+          <a class="ektu-log__total" href="${waiting_url}">
+            <span>${_("Work to grade")}</span><strong>${waiting}</strong>
+          </a>
+          % endif
+        </div>
+
+        <div class="ektu-log__filters">
+          <label class="ektu-log__filter">
+            <span>${_("Search")}</span>
+            <input type="search" data-search placeholder="${_('Learner')}">
+          </label>
+          <p class="ektu-log__muted" role="status" data-found></p>
+        </div>
+
+        <div class="ektu-log__table-wrap">
+        <%
+          # With many kinds of assignments the columns have to be narrow to leave the button in sight.
+          wide = sum(1 for kind in kinds if kind.count) > 4
+          done_text = _("{done} of {count}") if wide else _("{done} of {count} done")
+        %>
+        <table class="ektu-log__table ektu-progress__table ${'ektu-progress__table--wide' if wide else ''}" data-table>
+          <thead><tr>
+            <th aria-sort="ascending"><button type="button" data-sort>${_("Learner")}</button></th>
+            <th><button type="button" data-sort>${_("Overall result")}</button></th>
+            % if not no_assignments:
+            % for kind in kinds:
+              % if kind.count:
+              <th class="ektu-progress__kind"><button type="button" data-sort>${kind.name}</button></th>
+              % endif
+            % endfor
+            % endif
+            <th><button type="button" data-sort>${_("Work to grade")}</button></th>
+            <th><button type="button" data-sort>${_("Last visit")}</button></th>
+            <th></th>
+          </tr></thead>
+          <tbody>
+          % for index, row in enumerate(rows):
+            <tr data-text="${(row['name'] + ' ' + row['username']).lower()}" data-status="${row['status']}">
+              <td data-value="${row['name'].lower()}"><strong>${row['name']}</strong><span class="ektu-log__muted">${row['username']}</span></td>
+              <td data-value="${row['percent']}">
+                <span class="ektu-meter-line"><strong>${row['percent']}%</strong>
+                <span class="ektu-meter" aria-hidden="true"><span class="ektu-meter__fill" style="width: ${min(row['percent'], 100)}%"></span>${meter_mark(passing)}</span></span>
+                <span class="ektu-progress__status ektu-progress__status--${row['status']}">${row['status_label']}${', ' + _("certificate issued") if row['certificate'] else ''}</span>
+              </td>
+              % if not no_assignments:
+              % for kind, result in zip(kinds, row['kinds']):
+                % if kind.count:
+                <td data-value="${result['percent']}">${result['percent']}%<span class="ektu-log__muted ${'ektu-log__nowrap' if wide else ''}">${done_text.format(done=result['done'], count=result['count'])}</span></td>
+                % endif
+              % endfor
+              % endif
+              <td data-value="${row['waiting']}">
+                % if row['waiting']:
+                  <a class="ektu-log__pill ektu-log__pill--not_graded" href="${row['waiting_url']}">${row['waiting']}</a>
+                % else:
+                  —
+                % endif
+              </td>
+              <td class="ektu-log__nowrap" data-value="${row['seen_order']}">${row['seen'] or '—'}<span class="ektu-log__muted">${row['seen_ago']}</span></td>
+              <td>
+                % if not no_assignments:
+                <button type="button" class="ektu-btn ektu-progress__open" data-open="${index}">${_("Grades")}</button>
+                % endif
+              </td>
+            </tr>
+          % endfor
+          </tbody>
+        </table>
+        </div>
+        <p data-nothing hidden>${_("Nothing found for these filters.")}</p>
+      % endif
+
+      </div>
+    </section>
+  </section>
+</main>
+
+% if rows:
+<dialog class="ektu-grade ektu-learner" id="ektu-learner" aria-labelledby="ektu-learner-title">
+  <header class="ektu-grade__head">
+    <div>
+      <h2 id="ektu-learner-title" data-field="name"></h2>
+      <p><span data-field="username"></span> · ${title}</p>
+    </div>
+    <button type="button" class="ektu-grade__close" data-close aria-label="${_('Close')}">×</button>
+  </header>
+  <div class="ektu-learner__body">
+    <div class="ektu-learner__summary">
+      <strong class="ektu-learner__percent" data-percent></strong>
+      <div>
+        <span class="ektu-meter ektu-meter--wide" aria-hidden="true"><span class="ektu-meter__fill" data-fill></span>${meter_mark(passing)}</span>
+        <p>
+          <span data-field="status_label"></span><span data-certificate hidden>, ${_("certificate issued")}</span>.
+          % if passing:
+            ${_("To pass the course a learner needs {percent}%.").format(percent=passing)}
+          % endif
+          ${_("Last visit")}: <span data-last-visit></span>.
+        </p>
+      </div>
+    </div>
+    <div data-kinds></div>
+    <p class="ektu-learner__more"><a data-course-page target="_blank" rel="noopener">${_("Open the learner's Progress page in the course")}</a></p>
+  </div>
+</dialog>
+<script type="application/json" id="ektu-progress-window">${window | n, dump_js_escaped_json}</script>
+<script src="${static.url('ektu/js/progress.js')}"></script>
+% endif
+
+<%def name="meter_mark(passing)">\
+% if passing and passing < 100:
+<span class="ektu-meter__mark" style="left: ${passing}%"></span>\
+% endif
+</%def>
+
+<%include file="/ektu/log_styles.html" />
+<%include file="/ektu/grading_window_styles.html" />
+<%include file="/ektu/progress_styles.html" />

@@ -1,0 +1,9 @@
+<%page args="active" expression_filter="h"/>
+<%!
+from django.urls import reverse
+from django.utils.translation import gettext as _
+%>
+<nav class="ektu-log__tabs" aria-label="${_('Sections')}">
+  <a href="${reverse('ektu_grading:queue')}" class="${'is-active' if active == 'work' else ''}" ${'aria-current=page' if active == 'work' else ''}>${_("Work to grade")}</a>
+  <a href="${reverse('ektu_grading:progress')}" class="${'is-active' if active == 'progress' else ''}" ${'aria-current=page' if active == 'progress' else ''}>${_("Learners' progress")}</a>
+</nav>

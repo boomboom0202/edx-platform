@@ -1,0 +1,84 @@
+## Styles of the learners' progress pages (progress_courses.html and progress.html).
+<style>
+.ektu-progress__empty { font-size: 18px; }
+.ektu-progress__switch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 18px; }
+.ektu-progress__switch a { font-weight: 600; color: var(--ektu-primary); }
+.ektu-progress__switch select {
+  max-width: 100%; padding: 9px 12px; border: 1.5px solid var(--ektu-border); border-radius: 10px;
+  background: #fff; color: var(--ektu-ink); font-family: var(--ektu-font-body); font-size: 15px;
+}
+.ektu-static.ektu-log h2.ektu-progress__title { margin: 0 0 14px; color: var(--ektu-ink); font: 700 26px/1.25 var(--ektu-font-display); text-align: start; }
+.ektu-progress__rules { margin-bottom: 18px; }
+.ektu-progress__rules p { margin: 0 0 6px; }
+.ektu-progress__rules ul { margin: 0; padding-left: 20px; }
+.ektu-progress__rules li { margin: 0 0 3px; }
+.ektu-progress__rules .ektu-log__late { color: #b42318; }
+.ektu-progress__warning { margin: 0 0 20px; padding: 14px 18px; border-radius: 12px; background: #fff6d6; color: #5c4400; }
+.ektu-log .ektu-progress__warning a { color: inherit; font-weight: 600; text-decoration: underline; }
+
+.ektu-log button.ektu-log__total {
+  align-items: flex-start; margin: 0; text-align: left; text-shadow: none; box-shadow: none; cursor: pointer;
+  background: #fff; color: var(--ektu-ink); font: 400 15px/1.4 var(--ektu-font-body); letter-spacing: 0;
+}
+.ektu-log button.ektu-log__total:hover, .ektu-log button.ektu-log__total.is-active { border-color: var(--ektu-primary); }
+.ektu-log button.ektu-log__total.is-active { box-shadow: inset 0 0 0 1px var(--ektu-primary); }
+.ektu-log .ektu-log__total { font-size: 15px; line-height: 1.4; }
+.ektu-progress__figure.ektu-log__total:hover { border-color: var(--ektu-border); }
+.ektu-log__filters [data-found] { margin: 0 0 12px; }
+
+.ektu-progress__table td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+.ektu-progress__table th { vertical-align: bottom; white-space: normal; }
+.ektu-progress__table th.ektu-progress__kind { max-width: 150px; }
+.ektu-progress__table--wide th, .ektu-progress__table--wide td { padding-left: 7px; padding-right: 7px; }
+.ektu-progress__table--wide .ektu-meter-line .ektu-meter { width: 70px; }
+.ektu-progress__table--wide .ektu-progress__open.ektu-btn { padding: 8px 14px; }
+.ektu-log .ektu-progress__table th button {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-shadow: none; cursor: pointer;
+  color: inherit; font: inherit; letter-spacing: 0; text-align: left; text-transform: none; white-space: inherit;
+}
+.ektu-log .ektu-progress__table th button:hover { color: var(--ektu-primary); }
+.ektu-progress__table th button::after { content: "\00a0↕"; opacity: 0.45; }
+.ektu-progress__table th[aria-sort] button { color: var(--ektu-ink); }
+.ektu-progress__table th[aria-sort="ascending"] button::after { content: "\00a0↑"; opacity: 1; }
+.ektu-progress__table th[aria-sort="descending"] button::after { content: "\00a0↓"; opacity: 1; }
+.ektu-progress__course { font-weight: 600; color: var(--ektu-primary); }
+.ektu-progress__table a.ektu-log__pill { min-width: 34px; margin: 0; text-align: center; text-decoration: none; }
+.ektu-progress__table a.ektu-log__pill:hover { text-decoration: underline; }
+.ektu-progress__status { display: block; margin-top: 3px; font-size: 13px; color: var(--ektu-muted); }
+.ektu-progress__status--passed { color: var(--ektu-primary); font-weight: 600; }
+.ektu-progress__open.ektu-btn { border: 0; cursor: pointer; padding: 9px 20px; font-size: 14px; white-space: nowrap; }
+
+.ektu-meter-line { display: flex; align-items: center; gap: 10px; }
+.ektu-meter-line strong { min-width: 42px; font-size: 15px; }
+.ektu-meter { position: relative; display: block; flex: none; width: 110px; height: 8px; border-radius: 4px; background: rgba(var(--ektu-primary-rgb), 0.14); }
+.ektu-meter--wide { width: 100%; height: 12px; border-radius: 6px; }
+.ektu-meter__fill { display: block; height: 100%; border-radius: inherit; background: var(--ektu-primary); }
+.ektu-meter__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ektu-ink); box-shadow: 0 0 0 1px #fff; }
+
+.ektu-learner { width: min(860px, calc(100vw - 32px)); }
+.ektu-learner__body { flex: 1; min-height: 0; overflow: auto; padding: 22px 24px 26px; }
+.ektu-learner__summary { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 8px 22px; margin-bottom: 26px; }
+.ektu-learner__summary p { margin: 10px 0 0; color: var(--ektu-muted); font-size: 14px; }
+.ektu-learner__percent { font-family: var(--ektu-font-display); font-size: 40px; line-height: 1; }
+.ektu-learner__kind { margin: 0 0 26px; }
+.ektu-learner__kind-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-bottom: 8px; border-bottom: 2px solid var(--ektu-border); }
+.ektu-learner .ektu-learner__kind-head h3 { margin: 0; font-family: var(--ektu-font-display); font-size: 18px; font-weight: 700; color: var(--ektu-ink); }
+.ektu-learner__kind-head span { color: var(--ektu-muted); font-size: 14px; }
+.ektu-learner__kind-head strong { margin-left: auto; font-size: 18px; }
+.ektu-learner__list { margin: 0; padding: 0; list-style: none; }
+.ektu-learner__list li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 2px 18px; padding: 9px 0; border-bottom: 1px solid var(--ektu-border); }
+.ektu-learner__list small { display: block; color: var(--ektu-muted); font-size: 13px; }
+.ektu-learner__mark { text-align: right; font-variant-numeric: tabular-nums; }
+.ektu-learner__mark strong { margin-right: 14px; }
+.ektu-learner__mark strong + span { display: inline-block; min-width: 74px; }
+.ektu-learner__mark span { color: var(--ektu-muted); font-size: 14px; }
+.ektu-learner__mark .ektu-log__pill--not_graded { margin-left: 10px; color: #7a5a00; font-size: 13px; text-decoration: none; }
+.ektu-learner__mark .ektu-log__pill--not_graded:hover { text-decoration: underline; }
+.ektu-learner__more { margin: 0; }
+.ektu-learner__more a { color: var(--ektu-primary); font-weight: 600; }
+@media (max-width: 640px) {
+  .ektu-learner__summary { grid-template-columns: 1fr; }
+  .ektu-learner__list li { grid-template-columns: 1fr; }
+  .ektu-learner__mark { text-align: left; }
+}
+</style>

@@ -1,0 +1,83 @@
+<%page expression_filter="h"/>
+<%!
+from django.utils.translation import gettext as _
+%>
+<%inherit file="../main.html" />
+<%namespace name="static" file="../static_content.html"/>
+
+## Успеваемость слушателей: курсы преподавателя со сводкой по каждому (см. ektu_grading/progress.py).
+## Кто ведёт один курс, сразу попадает на его страницу (progress.html).
+
+<%block name="pagetitle">${_("Learners' progress")}</%block>
+<%block name="bodyclass">ektu-page ektu-page-grading</%block>
+
+<main id="main" aria-label="Content" tabindex="-1">
+  <section class="ektu-static ektu-log">
+
+    <header class="ektu-page-hero">
+      <div class="ektu-wrap">
+        <span class="ektu-eyebrow">${_("For course teams")}</span>
+        <h1><%block name="pageheader">${_("Learners' progress")}</%block></h1>
+        <p>${_("How the learners of all your courses are doing. Open a course to see the grades of every learner.")}</p>
+      </div>
+    </header>
+
+    <section class="ektu-section">
+      <div class="ektu-wrap">
+      <%include file="/ektu/grading_tabs.html" args="active='progress'" />
+
+      % if not rows:
+        <p class="ektu-progress__empty">${_("There are no learners in your courses yet.")}</p>
+      % else:
+        % if len(rows) > 10:
+        <div class="ektu-log__filters">
+          <label class="ektu-log__filter">
+            <span>${_("Search")}</span>
+            <input type="search" data-search placeholder="${_('Course name')}">
+          </label>
+        </div>
+        % endif
+        <div class="ektu-log__table-wrap">
+        <table class="ektu-log__table ektu-progress__table" data-table>
+          <thead><tr>
+            <th aria-sort="ascending"><button type="button" data-sort>${_("Course")}</button></th>
+            <th><button type="button" data-sort>${_("Learners")}</button></th>
+            <th><button type="button" data-sort>${_("Average result")}</button></th>
+            <th><button type="button" data-sort>${_("Passed the course")}</button></th>
+            <th><button type="button" data-sort>${_("Nothing done yet")}</button></th>
+            <th><button type="button" data-sort>${_("Work to grade")}</button></th>
+          </tr></thead>
+          <tbody>
+          % for row in rows:
+            <tr data-text="${row['title'].lower()}">
+              <td data-value="${row['title'].lower()}"><a class="ektu-progress__course" href="${row['url']}">${row['title']}</a></td>
+              <td data-value="${row['learners']}">${row['learners']}</td>
+              <td data-value="${row['average']}">
+                <span class="ektu-meter-line"><strong>${row['average']}%</strong>
+                <span class="ektu-meter" aria-hidden="true"><span class="ektu-meter__fill" style="width: ${min(row['average'], 100)}%"></span></span></span>
+              </td>
+              <td data-value="${row['passed']}">${row['passed'] or '—'}</td>
+              <td data-value="${row['not_started']}">${row['not_started'] or '—'}</td>
+              <td data-value="${row['waiting']}">
+                % if row['waiting']:
+                  <a class="ektu-log__pill ektu-log__pill--not_graded" href="${row['waiting_url']}">${row['waiting']}</a>
+                % else:
+                  —
+                % endif
+              </td>
+            </tr>
+          % endfor
+          </tbody>
+        </table>
+        </div>
+        <p data-nothing hidden>${_("Nothing found for these filters.")}</p>
+        <script src="${static.url('ektu/js/progress.js')}"></script>
+      % endif
+
+      </div>
+    </section>
+  </section>
+</main>
+
+<%include file="/ektu/log_styles.html" />
+<%include file="/ektu/progress_styles.html" />
