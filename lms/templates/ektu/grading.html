@@ -151,9 +151,13 @@ from openedx.core.djangolib.js_utils import dump_js_escaped_json
 .ektu-grading__table td { vertical-align: middle; }
 .ektu-grading__table .ektu-log__file { min-width: 150px; }
 .ektu-grading__state { white-space: normal; border-radius: 14px; }
+.ektu-log__pill--not_graded.ektu-grading__state, .ektu-log__pill--graded.ektu-grading__state { white-space: nowrap; }
 .ektu-log__pill--graded { background: rgba(var(--ektu-primary-rgb), 0.14); color: var(--ektu-primary); }
 .ektu-grading__open.ektu-btn { border: 0; cursor: pointer; padding: 9px 20px; font-size: 14px; white-space: nowrap; }
-tr.is-graded .ektu-grading__open.ektu-btn { background: transparent; color: var(--ektu-primary); box-shadow: inset 0 0 0 1.5px var(--ektu-border); }
+tr.is-graded .ektu-grading__open.ektu-btn, tr.is-graded .ektu-grading__open.ektu-btn:hover, tr.is-graded .ektu-grading__open.ektu-btn:focus {
+  background: #fff; color: var(--ektu-primary) !important; text-shadow: none; box-shadow: inset 0 0 0 1.5px var(--ektu-border);
+}
+tr.is-graded .ektu-grading__open.ektu-btn:hover { box-shadow: inset 0 0 0 1.5px var(--ektu-primary); }
 
 .ektu-grade {
   box-sizing: border-box; width: min(1180px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px));

@@ -63,7 +63,6 @@
     dialog.querySelectorAll('[data-field]').forEach(function (node) {
       node.textContent = work[node.getAttribute('data-field')] || '';
     });
-    showFile(work);
     part('points').textContent = text.points.replace('{points}', work.points);
     part('assignment').href = work.assignment_url;
     part('assignment').hidden = !work.assignment_url;
@@ -79,6 +78,8 @@
     showError('');
     document.documentElement.style.overflow = 'hidden';
     dialog.showModal();
+    // Only now, so that the PDF viewer starts in a frame that already has its size.
+    showFile(work);
     form.elements.grade.focus();
     form.elements.grade.select();
   }
