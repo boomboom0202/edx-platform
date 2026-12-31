@@ -1,5 +1,6 @@
 <%page expression_filter="h"/>
 <%!
+from django.templatetags.static import static
 from django.utils.translation import gettext as _
 %>
 <%inherit file="../main.html" />
@@ -24,11 +25,11 @@ _("Head of the Center for Educational Technologies"), 'images/EmployeePhoto-1.jp
 ('Түсіпбекова Айзат Ержанқызы',
 _("Senior Specialist at the Center for Educational Technologies"), 'images/EmployeePhoto-3.jpeg'),
 ('Жұмажанова Бекзат Ахметкәрімқызы',
-_("Chief Specialist of the Center for Educational Technologies"), 'images/EmployeePhoto-2.jpeg),
+_("Chief Specialist of the Center for Educational Technologies"), 'images/EmployeePhoto-2.jpeg'),
 ('Серік Сәкен Ерболұлы',
 _("First-Category Specialist at the Center for Educational Technologies"), 'images/EmployeePhoto-4.jpeg'),
 ('Суев Абылайхан Қайратұлы',
-_("First Category Engineer at the Center for Educational Technologies")),
+_("First Category Engineer at the Center for Educational Technologies"), None),
 ]
 
 # Задачи центра. Вложенный список — необязательный второй элемент кортежа.
@@ -70,9 +71,9 @@ _("Training is aimed entirely at building online and blended courses: seminars a
 
 
 def initials(full_name):
-"""Первые буквы фамилии и имени — для аватара-заглушки."""
-parts = full_name.split()
-return ''.join(part[0] for part in parts[:2]).upper()
+    """Первые буквы фамилии и имени — для аватара-заглушки."""
+    parts = full_name.split()
+    return ''.join(part[0] for part in parts[:2]).upper()
 %>
 
 <%block name="pagetitle">${_("Our Team")}</%block>
@@ -99,7 +100,7 @@ return ''.join(part[0] for part in parts[:2]).upper()
             class="ektu-team__avatar ektu-team__photo"
             src="${static(photo)}"
             alt="${name}"
-            loading=lazy
+            loading="lazy"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
         />
         <span class="ektu-team__avatar" aria-hidden="true" style="display:none;">${initials(name)}</span>
