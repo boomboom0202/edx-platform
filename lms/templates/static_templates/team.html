@@ -19,163 +19,174 @@ from django.utils.translation import gettext as _
 
 <%
 team = [
-    ('Манар Айдана Ержанқызы',
-     _("Head of the Center for Educational Technologies")),
-    ('Түсіпбекова Айзат Ержанқызы',
-     _("Senior Specialist at the Center for Educational Technologies")),
-    ('Жұмажанова Бекзат Ахметкәрімқызы',
-     _("Chief Specialist of the Center for Educational Technologies")),
-    ('Серік Сәкен Ерболұлы',
-     _("First-Category Specialist at the Center for Educational Technologies")),
-    ('Суев Абылайхан Қайратұлы',
-     _("First Category Engineer at the Center for Educational Technologies")),
+('Манар Айдана Ержанқызы',
+_("Head of the Center for Educational Technologies"), 'images/EmployeePhoto-1.jpeg'),
+('Түсіпбекова Айзат Ержанқызы',
+_("Senior Specialist at the Center for Educational Technologies"), 'images/EmployeePhoto-3.jpeg'),
+('Жұмажанова Бекзат Ахметкәрімқызы',
+_("Chief Specialist of the Center for Educational Technologies"), 'images/EmployeePhoto-2.jpeg),
+('Серік Сәкен Ерболұлы',
+_("First-Category Specialist at the Center for Educational Technologies"), 'images/EmployeePhoto-4.jpeg'),
+('Суев Абылайхан Қайратұлы',
+_("First Category Engineer at the Center for Educational Technologies")),
 ]
 
 # Задачи центра. Вложенный список — необязательный второй элемент кортежа.
 objectives = [
-    (_("Technical and methodological support for teachers creating online and blended courses."), []),
-    (_("Methodological support for modernising traditional teaching and moving it to online and blended formats."), []),
-    (_("Integration of external resources into the learning management system (LMS)."), []),
-    (_("Monetisation of the university's online courses."), []),
-    (_("Developing distance learning at the university:"), [
-        _("finding online learning resources at partner universities and on online learning platforms;"),
-        _("working with university teachers to publish content on online platforms as open or paid courses."),
-    ]),
-    (_("Expanding and introducing innovative educational technologies."), []),
+(_("Technical and methodological support for teachers creating online and blended courses."), []),
+(_("Methodological support for modernising traditional teaching and moving it to online and blended formats."), []),
+(_("Integration of external resources into the learning management system (LMS)."), []),
+(_("Monetisation of the university's online courses."), []),
+(_("Developing distance learning at the university:"), [
+_("finding online learning resources at partner universities and on online learning platforms;"),
+_("working with university teachers to publish content on online platforms as open or paid courses."),
+]),
+(_("Expanding and introducing innovative educational technologies."), []),
 ]
 
 # Первая функция центра — самая объёмная, поэтому она идёт отдельным блоком
 # с подзаголовком, а не карточкой наравне с остальными.
 training = [
-    _("helping teachers build online and blended courses: technical and methodological support, and instructional design;"),
-    _("providing the tools needed to develop and teach courses online;"),
-    _("training in e-learning methods;"),
-    _("a standardised course structure, a single format and templates;"),
-    _("workshops aimed at practical skills in building online and blended courses;"),
-    _("training in the core tools for building online courses;"),
-    _("instructional design using online and blended learning methods to produce electronic teaching materials;"),
-    _("methods of asynchronous online teaching."),
+_("helping teachers build online and blended courses: technical and methodological support, and instructional design;"),
+_("providing the tools needed to develop and teach courses online;"),
+_("training in e-learning methods;"),
+_("a standardised course structure, a single format and templates;"),
+_("workshops aimed at practical skills in building online and blended courses;"),
+_("training in the core tools for building online courses;"),
+_("instructional design using online and blended learning methods to produce electronic teaching materials;"),
+_("methods of asynchronous online teaching."),
 ]
 
 functions = [
-    (_("Guidelines and standards"),
-     _("Developing guidelines and standards for building online and blended courses, based on current trends and best practice in educational technology. The guide covers core principles, templates and detailed guidance on instructional design, pedagogy and assessment.")),
-    (_("Methodological support for faculty"),
-     _("The center helps teaching staff master modern e-learning tools, and runs methodological workshops and pedagogical seminars.")),
-    (_("Tools"),
-     _("Open edX for video courses and self-paced study, Moodle for blended learning and static materials, and Google Classroom for collaborative work.")),
-    (_("Teacher training"),
-     _("Training is aimed entirely at building online and blended courses: seminars and workshops on course development and pedagogy, teaching aids and a dedicated online course for faculty, plus practical guides and recommendations.")),
+(_("Guidelines and standards"),
+_("Developing guidelines and standards for building online and blended courses, based on current trends and best practice in educational technology. The guide covers core principles, templates and detailed guidance on instructional design, pedagogy and assessment.")),
+(_("Methodological support for faculty"),
+_("The center helps teaching staff master modern e-learning tools, and runs methodological workshops and pedagogical seminars.")),
+(_("Tools"),
+_("Open edX for video courses and self-paced study, Moodle for blended learning and static materials, and Google Classroom for collaborative work.")),
+(_("Teacher training"),
+_("Training is aimed entirely at building online and blended courses: seminars and workshops on course development and pedagogy, teaching aids and a dedicated online course for faculty, plus practical guides and recommendations.")),
 ]
 
 
 def initials(full_name):
-    """Первые буквы фамилии и имени — для аватара-заглушки."""
-    parts = full_name.split()
-    return ''.join(part[0] for part in parts[:2]).upper()
+"""Первые буквы фамилии и имени — для аватара-заглушки."""
+parts = full_name.split()
+return ''.join(part[0] for part in parts[:2]).upper()
 %>
 
 <%block name="pagetitle">${_("Our Team")}</%block>
 <%block name="bodyclass">ektu-page ektu-page-team</%block>
 
 <main id="main" aria-label="Content" tabindex="-1">
-  <section class="ektu-static ektu-team">
+<section class="ektu-static ektu-team">
 
-    <header class="ektu-page-hero">
-      <div class="ektu-wrap">
-        <span class="ektu-eyebrow">${_("Center for Educational Technologies")}</span>
-        <h1><%block name="pageheader">${_("Our Team")}</%block></h1>
-        <p>${_("The people who build and support the university's online learning platform.")}</p>
-      </div>
-    </header>
+<header class="ektu-page-hero">
+<div class="ektu-wrap">
+<span class="ektu-eyebrow">${_("Center for Educational Technologies")}</span>
+<h1><%block name="pageheader">${_("Our Team")}</%block></h1>
+<p>${_("The people who build and support the university's online learning platform.")}</p>
+</div>
+</header>
 
-    <section class="ektu-section">
-      <div class="ektu-wrap">
-        <ul class="ektu-team__grid">
-          % for name, role in team:
-          <li class="ektu-team__card">
-            <span class="ektu-team__avatar" aria-hidden="true">${initials(name)}</span>
-            <p class="ektu-team__name">${name}</p>
-            <p class="ektu-team__role">${role}</p>
-          </li>
-          % endfor
-        </ul>
-      </div>
-    </section>
+<section class="ektu-section">
+<div class="ektu-wrap">
+<ul class="ektu-team__grid">
+% for name, role, photo in team:
+<li class="ektu-team__card">
+    % if photo:
+        <img
+            class="ektu-team__avatar ektu-team__photo"
+            src="${static(photo)}"
+            alt="${name}"
+            loading=lazy
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+        />
+        <span class="ektu-team__avatar" aria-hidden="true" style="display:none;">${initials(name)}</span>
+    % else:
+      <span class="ektu-team__avatar" aria-hidden="true">${initials(name)}</span>
+    % endif
+<p class="ektu-team__name">${name}</p>
+<p class="ektu-team__role">${role}</p>
+</li>
+% endfor
+</ul>
+</div>
+</section>
 
-    <section class="ektu-section ektu-section--plain">
-      <div class="ektu-wrap ektu-wrap--narrow">
+<section class="ektu-section ektu-section--plain">
+<div class="ektu-wrap ektu-wrap--narrow">
 
-        <h2 class="ektu-static__h2">${_("Our goal")}</h2>
-        <p class="ektu-static__lead">
-          ${_("To bring modern digital educational technologies into the university's teaching process.")}
-        </p>
+<h2 class="ektu-static__h2">${_("Our goal")}</h2>
+<p class="ektu-static__lead">
+${_("To bring modern digital educational technologies into the university's teaching process.")}
+</p>
 
-        <h2 class="ektu-static__h2">${_("Objectives")}</h2>
-        <ul class="ektu-bullets">
-          % for objective, details in objectives:
-          <li>
-            ${objective}
-            % if details:
-            <ul class="ektu-bullets__sub">
-              % for detail in details:
-              <li>${detail}</li>
-              % endfor
-            </ul>
-            % endif
-          </li>
-          % endfor
-        </ul>
+<h2 class="ektu-static__h2">${_("Objectives")}</h2>
+<ul class="ektu-bullets">
+% for objective, details in objectives:
+<li>
+${objective}
+% if details:
+<ul class="ektu-bullets__sub">
+% for detail in details:
+<li>${detail}</li>
+% endfor
+</ul>
+% endif
+</li>
+% endfor
+</ul>
 
-        <p>
-          ${_("The center's work rests on industry standards, current e-learning practice and educational technology, in the service of developing distance learning at the university.")}
-        </p>
+<p>
+${_("The center's work rests on industry standards, current e-learning practice and educational technology, in the service of developing distance learning at the university.")}
+</p>
 
-      </div>
-    </section>
+</div>
+</section>
 
-    <section class="ektu-section">
-      <div class="ektu-wrap ektu-wrap--narrow">
+<section class="ektu-section">
+<div class="ektu-wrap ektu-wrap--narrow">
 
-        <h2 class="ektu-static__h2">${_("What the center does")}</h2>
+<h2 class="ektu-static__h2">${_("What the center does")}</h2>
 
-        <h3 class="ektu-static__h3">${_("Training and support for teaching staff")}</h3>
-        <p>
-          ${_("The center provides methodological, educational and organisational support: it trains and advises teachers, applies industry e-learning standards and develops the online learning environment.")}
-        </p>
-        <ul class="ektu-bullets__sub ektu-bullets__sub--standalone">
-          % for item in training:
-          <li>${item}</li>
-          % endfor
-        </ul>
+<h3 class="ektu-static__h3">${_("Training and support for teaching staff")}</h3>
+<p>
+${_("The center provides methodological, educational and organisational support: it trains and advises teachers, applies industry e-learning standards and develops the online learning environment.")}
+</p>
+<ul class="ektu-bullets__sub ektu-bullets__sub--standalone">
+% for item in training:
+<li>${item}</li>
+% endfor
+</ul>
 
-        <div class="ektu-two-col">
-          % for title, description in functions:
-          <div class="ektu-card">
-            <h3>${title}</h3>
-            <p>${description}</p>
-          </div>
-          % endfor
-        </div>
+<div class="ektu-two-col">
+% for title, description in functions:
+<div class="ektu-card">
+<h3>${title}</h3>
+<p>${description}</p>
+</div>
+% endfor
+</div>
 
-        <p>
-          ${_("The center works towards an online learning environment comparable to that of the world's leading universities, built on standard industry tools and established e-learning practice.")}
-        </p>
+<p>
+${_("The center works towards an online learning environment comparable to that of the world's leading universities, built on standard industry tools and established e-learning practice.")}
+</p>
 
-      </div>
-    </section>
+</div>
+</section>
 
-    <section class="ektu-section ektu-cta-band">
-      <div class="ektu-wrap">
-        <h2>${_("More about the center")}</h2>
-        <p>${_("What the Center for Educational Technologies does at the university, and the projects it runs.")}</p>
-        <a class="ektu-btn ektu-btn--light"
-           href="https://www.ektu.kz/divisions/academdep/cdo.aspx"
-           target="_blank" rel="noopener">
-          ${_("Go to the center's page")}
-        </a>
-      </div>
-    </section>
+<section class="ektu-section ektu-cta-band">
+<div class="ektu-wrap">
+<h2>${_("More about the center")}</h2>
+<p>${_("What the Center for Educational Technologies does at the university, and the projects it runs.")}</p>
+<a class="ektu-btn ektu-btn--light"
+href="https://www.ektu.kz/divisions/academdep/cdo.aspx"
+target="_blank" rel="noopener">
+${_("Go to the center's page")}
+</a>
+</div>
+</section>
 
-  </section>
+</section>
 </main>
